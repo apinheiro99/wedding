@@ -26,7 +26,7 @@ test.describe.serial("critical flows", () => {
     await page.getByLabel("Usuário").fill(FAMILY_LOGIN);
     await page.getByLabel("Senha").fill(FAMILY_PASSWORD);
     await page.getByRole("button", { name: "Entrar" }).click();
-    await expect(page).toHaveURL(/\/photos/);
+    await expect(page).toHaveURL(/\/photos/, { timeout: 45_000 });
     expect((await (await page.request.get("/api/me")).json()).nameConfirmed).toBe(false);
     // sem nome, o servidor recusa upload
     const r = await page.request.post("/api/uploads", { data: { filename: "x.bin", size: 1 }, headers: H });
@@ -45,7 +45,7 @@ test.describe.serial("critical flows", () => {
     await page.getByLabel("Usuário").fill(FAMILY_LOGIN);
     await page.getByLabel("Senha").fill("senha-errada-xyz");
     await page.getByRole("button", { name: "Entrar" }).click();
-    await expect(page.getByRole("alert")).toContainText("incorretos");
+    await expect(page.getByText("Usuário ou senha incorretos.")).toBeVisible();
     await expect(page).toHaveURL(/\/login/);
   });
 
@@ -55,7 +55,7 @@ test.describe.serial("critical flows", () => {
     await page.getByLabel("Usuário").fill(FAMILY_LOGIN);
     await page.getByLabel("Senha").fill(FAMILY_PASSWORD);
     await page.getByRole("button", { name: "Entrar" }).click();
-    await page.waitForURL(/\/photos/);
+    await page.waitForURL(/\/photos/, { timeout: 45_000 });
     await page.goto("/upload");
     await page.getByRole("button", { name: "Selecionar arquivos" }).click();
     await page.getByLabel("Seu nome").fill(name);

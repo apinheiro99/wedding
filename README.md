@@ -13,7 +13,7 @@ exposed to the internet through a **Cloudflare Tunnel**, with no open router por
 - **Global SHA-256 de-duplication** (client hashes in a Web Worker, the server always re-verifies) with soft-delete restore.
 - **Background worker** on a PostgreSQL job queue (`FOR UPDATE SKIP LOCKED`): thumbnails, HEIC conversion, video probing
   (`ffmpeg`/`libheif`/`libvips`), versioned per-person ZIPs, e-mail digests.
-- **Passwordless guests**: shared family credential + e-mail OTP sign-up; admin has a separate, LAN-only session.
+- **Login único da família**: usuário e senha compartilhados (sem e-mail nem código); o nome é pedido no primeiro upload. Só o admin exclui fotos; o admin tem sessão própria, só pela LAN.
 - **Admin dashboard**: metrics, jobs, media moderation, branding (landing/login backgrounds), settings.
 - **Production-grade logging**: levels, request tracing, secret redaction, daily rotated files, tunable at runtime.
 - **Hardened by default**: CSRF checks, argon2id, hashed sessions/OTPs, rate limiting, security headers, safe file serving.
@@ -256,7 +256,7 @@ curl -s http://localhost:3000/ready
 
 - [ ] `https://<your-domain>/ready` returns `ready: true` from a network outside your own
 - [ ] Login → upload a photo and a large video → thumbnails appear (worker running)
-- [ ] A sign-up OTP e-mail arrives (Resend domain verified)
+- [ ] O login da família (usuário e senha) entra e o nome é pedido no primeiro upload
 - [ ] `https://<your-domain>/admin/login` returns **404** from the internet, and works on your LAN
 - [ ] Backups cover the PostgreSQL database and `STORAGE_ROOT`
 
