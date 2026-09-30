@@ -16,7 +16,7 @@ export async function metrics(tzRaw: string | null) {
       min(capture_at) AS first_capture, max(capture_at) AS last_capture,
       count(*) FILTER (WHERE metadata_json->>'latitude' IS NOT NULL)::int AS with_gps,
       count(*) FILTER (WHERE capture_at_source IN ('EXIF','CONTAINER'))::int AS with_camera_date ${active}`);
-  const [u] = await q(`SELECT count(*)::int AS users, count(*) FILTER (WHERE created_at > now() - interval '7 days')::int AS new7 FROM users WHERE role='USER'`);
+  const [u] = await q(`SELECT count(*)::int AS users, count(*) FILTER (WHERE created_at > now() - interval '7 days')::int AS new7 FROM users WHERE role='USER' AND name_confirmed`);
   const [dup] = await q(`SELECT count(*)::int AS n, coalesce(sum(expected_size),0)::bigint AS bytes FROM uploads WHERE state='DUPLICATE' AND user_id IN (SELECT id FROM users WHERE role='USER')`);
   const [res] = await q(`SELECT count(*)::int AS n FROM uploads WHERE state='RESTORED' AND user_id IN (SELECT id FROM users WHERE role='USER')`);
   const [dl] = await q(`SELECT count(*)::int AS n, coalesce(sum(bytes),0)::bigint AS bytes, count(DISTINCT user_id)::int AS people FROM download_events WHERE user_id IN (SELECT id FROM users WHERE role = 'USER')`);

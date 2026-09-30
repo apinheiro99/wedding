@@ -46,14 +46,6 @@ async function send(m: Mail) {
 
 const wrap = (body: string) => `<div style="font-family:Inter,system-ui,sans-serif;background:#F7F3EE;padding:32px"><div style="max-width:480px;margin:auto;background:#fff;border-radius:16px;padding:32px;color:#24211F">${body}</div></div>`;
 
-export function sendOtp(to: string, code: string) {
-  return send({
-    to, subject: `Seu código de acesso: ${code}`,
-    text: `Seu código é ${code}. Ele vale por ${config().OTP_TTL_MINUTES} minutos.`,
-    html: wrap(`<p style="color:#6F6964;margin:0 0 8px">Seu código de acesso</p><p style="font-size:36px;letter-spacing:8px;font-weight:600;margin:0 0 16px">${code}</p><p style="color:#6F6964">Vale por ${config().OTP_TTL_MINUTES} minutos. Se não foi você, ignore este e-mail.</p>`),
-  });
-}
-
 export type DigestLine = { name: string; photos: number; videos: number; others: number; bytes: number };
 export function sendNewMediaDigest(to: string, lines: DigestLine[], fmtBytes: (n: number) => string) {
   const desc = (l: DigestLine) => {

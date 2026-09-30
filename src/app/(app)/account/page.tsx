@@ -16,7 +16,7 @@ export default function Account() {
   const [err, setErr] = useState<string | null>(null);
   return (
     <>
-      <PageHeader title="Conta" subtitle={me.email} />
+      <PageHeader title="Conta" subtitle={me.email.endsWith(".invalid") ? "Acesso da família" : me.email} />
       <div className="grid gap-6 md:grid-cols-2 max-w-4xl">
         <PhotoCard id={me.id} name={me.displayName} />
         <form className="card p-6" onSubmit={async (e) => {

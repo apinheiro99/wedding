@@ -3,6 +3,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { manager, TERMINAL, type Item, type ItemState, type Snapshot } from "@/lib/upload/manager";
 import { fmtBytes, plural } from "@/lib/format";
 import { PageHeader } from "@/components/AppShell";
+import { NameDialog } from "@/components/NameDialog";
+import { useMe } from "@/lib/me";
 
 type Filter = "all" | "active" | "done" | "dup" | "err";
 const FILTERS: { k: Filter; label: string }[] = [
@@ -14,6 +16,10 @@ const match = (f: Filter, s: ItemState) =>
 
 export default function UploadPage() {
   const m = useMemo(() => manager(), []);
+  const { me, reload } = useMe();
+  const [askName, setAskName] = useState(false);
+  const [welcome, setWelcome] = useState<string | null>(null);
+  const pendingFiles = useRef<File[] | null>(null);
   const [snap, setSnap] = useState<Snapshot | null>(null);
   const [filter, setFilter] = useState<Filter>("all");
   const [drag, setDrag] = useState(false);
@@ -30,7 +36,10 @@ export default function UploadPage() {
     window.addEventListener("focus", onFocus);
     return () => window.removeEventListener("focus", onFocus);
   }, []);
-  const openPicker = (ref: typeof fileRef) => { setPreparing(true); ref.current?.click(); };
+  const openPicker = (ref: typeof fileRef) => {
+    if (!me.nameConfirmed) { setAskName(true); return; }
+    setPreparing(true); ref.current?.click();
+  };
 
   const t = snap?.totals;
   const list = useMemo(() => (snap ? snap.items.filter((i) => match(filter, i.state)) : []), [snap, filter]);
@@ -38,10 +47,24 @@ export default function UploadPage() {
   const hasItems = !!t && t.total > 0;
   const running = !!t && t.pending > 0;
 
-  const pick = (files: FileList | null) => { setPreparing(false); if (files?.length) void m.addFiles(Array.from(files)); };
+  const pick = (files: FileList | null) => {
+    setPreparing(false);
+    if (!files?.length) return;
+    if (!me.nameConfirmed) { pendingFiles.current = Array.from(files); setAskName(true); return; }
+    void m.addFiles(Array.from(files));
+  };
 
   return (
     <>
+      {askName && (
+        <NameDialog onCancel={() => { pendingFiles.current = null; setAskName(false); }}
+          onDone={(name) => {
+            setAskName(false); reload();
+            if (pendingFiles.current) { void m.addFiles(pendingFiles.current); pendingFiles.current = null; }
+            else setWelcome(name);
+          }} />
+      )}
+      {welcome && <p role="status" className="mb-4 rounded-2xl bg-sage-soft px-4 py-3 text-sm text-sage">Prazer, {welcome}! Agora é só escolher suas fotos e vídeos.</p>}
       <PageHeader title="Enviar" subtitle="Fotos e vídeos em qualidade original. Pode mandar muitos de uma vez." />
 
       <div

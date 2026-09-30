@@ -16,6 +16,9 @@ const securityHeaders = [
 const config: NextConfig = {
   serverExternalPackages: ["pg", "sharp", "argon2", "archiver"],
   poweredByHeader: false,
+  async redirects() {
+    return [{ source: "/onboarding", destination: "/login", permanent: false }];
+  },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },

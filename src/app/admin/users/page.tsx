@@ -42,7 +42,7 @@ export default function Users() {
                       ) : (
                         <p className="font-medium">{u.displayName} {u.role === "ADMIN" && <Badge tone="amber">admin</Badge>} {u.status === "DISABLED" && <Badge tone="danger">desativado</Badge>}</p>
                       )}
-                      <p className="text-xs text-muted">{u.email} · desde {fmtDateTime(u.createdAt)}</p>
+                      <p className="text-xs text-muted">{u.email.endsWith('.invalid') ? 'login da família' : u.email} · desde {fmtDateTime(u.createdAt)}</p>
                     </div>
                   </div>
                 </td>

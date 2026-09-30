@@ -45,7 +45,6 @@ export default function Landing() {
           </p>
           <div className="fade-up mt-[clamp(1.75rem,3.6vw,2.75rem)] flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4" style={{ animationDelay: "240ms" }}>
             <Link href="/login" className="btn-primary min-h-[3.375rem] w-full px-9 text-base font-semibold shadow-lift sm:w-auto">Entrar no álbum</Link>
-            <Link href="/onboarding" className={`btn min-h-[3.375rem] w-full px-7 text-[0.9375rem] sm:w-auto ${hero ? "border border-line bg-transparent text-ink hover:bg-ivory-deep lg:border-white/35 lg:text-white/90 lg:backdrop-blur-sm lg:hover:bg-white/10" : "btn-ghost"}`}>Primeiro acesso</Link>
           </div>
           <p className={`fade-up mt-[clamp(1.75rem,3.6vw,2.5rem)] text-[0.8125rem] leading-relaxed ${hero ? "text-muted/80 lg:text-white/70" : "text-muted/80"}`} style={{ animationDelay: "320ms" }}>
             Álbum privado da família · os arquivos originais são preservados.

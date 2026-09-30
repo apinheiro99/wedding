@@ -1,7 +1,7 @@
 import { log } from "../log";
 import { db } from "../db";
 import { config } from "../config";
-import { isValidEmail } from "../domain/otp";
+import { isValidEmail } from "../domain/email";
 import { badRequest, notFound } from "../http";
 import { adminStats } from "./notifications";
 import { getSetting, setSetting, type Settings } from "./settings";
@@ -23,7 +23,7 @@ export async function listUsers() {
        count(m.id) FILTER (WHERE m.deleted_at IS NULL)::int AS active, count(m.id) FILTER (WHERE m.deleted_at IS NOT NULL)::int AS deleted,
        coalesce(sum(m.byte_size) FILTER (WHERE m.deleted_at IS NULL), 0)::bigint AS bytes,
        (SELECT max(last_seen_at) FROM sessions s WHERE s.user_id = u.id) AS last_seen
-     FROM users u LEFT JOIN media m ON m.uploader_user_id = u.id GROUP BY u.id ORDER BY u.created_at`);
+     FROM users u LEFT JOIN media m ON m.uploader_user_id = u.id WHERE u.name_confirmed GROUP BY u.id ORDER BY u.created_at`);
   return r.rows.map((u) => ({ id: u.id, email: u.email, displayName: u.display_name, role: u.role, status: u.status, createdAt: u.created_at, active: u.active, deleted: u.deleted, bytes: Number(u.bytes), lastSeen: u.last_seen }));
 }
 

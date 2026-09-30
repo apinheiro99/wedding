@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Footer } from "./Footer";
 
 export function AuthShell({ title, subtitle, step, children }: { title: string; subtitle?: string; step?: string; children: React.ReactNode }) {
@@ -47,41 +47,6 @@ export function ErrorNote({ msg }: { msg: string | null }) {
     <p role="alert" className="mt-4 flex items-start gap-2 rounded-xl bg-danger-soft px-4 py-3 text-sm text-danger">
       <span aria-hidden className="mt-px">⚠</span>{msg}
     </p>
-  );
-}
-
-export function OtpInput({ onComplete, disabled }: { onComplete: (code: string) => void; disabled?: boolean }) {
-  const [digits, setDigits] = useState<string[]>(Array(6).fill(""));
-  const refs = useRef<(HTMLInputElement | null)[]>([]);
-
-  function setAt(i: number, v: string) {
-    const clean = v.replace(/\D/g, "");
-    if (clean.length > 1) {
-      const next = clean.slice(0, 6).split("");
-      const arr = Array(6).fill("").map((_, k) => next[k] ?? "");
-      setDigits(arr);
-      refs.current[Math.min(next.length, 5)]?.focus();
-      if (next.length === 6) onComplete(arr.join(""));
-      return;
-    }
-    const arr = [...digits];
-    arr[i] = clean;
-    setDigits(arr);
-    if (clean && i < 5) refs.current[i + 1]?.focus();
-    if (arr.every((d) => d)) onComplete(arr.join(""));
-  }
-
-  return (
-    <div className="flex justify-between gap-2" role="group" aria-label="Código de 6 dígitos">
-      {digits.map((d, i) => (
-        <input key={i} ref={(el) => { refs.current[i] = el; }}
-          value={d} disabled={disabled} inputMode="numeric" autoComplete={i === 0 ? "one-time-code" : "off"}
-          aria-label={`Dígito ${i + 1}`} autoFocus={i === 0}
-          onChange={(e) => setAt(i, e.target.value)}
-          onKeyDown={(e) => { if (e.key === "Backspace" && !d && i > 0) refs.current[i - 1]?.focus(); }}
-          className="h-14 w-12 rounded-xl border border-line bg-card text-center text-2xl font-medium outline-none transition focus:border-terra focus:ring-4 focus:ring-terra/10 disabled:opacity-60" />
-      ))}
-    </div>
   );
 }
 

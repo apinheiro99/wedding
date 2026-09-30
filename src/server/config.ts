@@ -30,8 +30,6 @@ const schema = z.object({
   UPLOAD_CHUNK_BYTES: z.coerce.number().int().positive().default(8 * 1024 ** 2),
   DIGEST_QUIET_MINUTES: z.coerce.number().positive().default(15),
   SESSION_TTL_DAYS: z.coerce.number().positive().default(30),
-  OTP_TTL_MINUTES: z.coerce.number().positive().default(10),
-  OTP_MAX_ATTEMPTS: z.coerce.number().int().positive().default(5),
 });
 
 export type Config = z.infer<typeof schema>;

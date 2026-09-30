@@ -59,7 +59,7 @@ export async function runDigest(): Promise<number> {
 export async function adminStats(sinceHours = 24) {
   const s = `now() - make_interval(hours => ${Number(sinceHours)})`;
   const q = async (sql: string) => (await db().query(sql)).rows[0];
-  const users = await q(`SELECT count(*)::int AS total, count(*) FILTER (WHERE created_at > ${s})::int AS new FROM users WHERE role = 'USER'`);
+  const users = await q(`SELECT count(*)::int AS total, count(*) FILTER (WHERE created_at > ${s})::int AS new FROM users WHERE role = 'USER' AND name_confirmed`);
   const media = await q(`SELECT count(*) FILTER (WHERE created_at > ${s})::int AS uploads,
       count(*) FILTER (WHERE created_at > ${s} AND media_kind = 'IMAGE')::int AS photos,
       count(*) FILTER (WHERE created_at > ${s} AND media_kind = 'VIDEO')::int AS videos,

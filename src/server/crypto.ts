@@ -10,9 +10,6 @@ export const sha256Hex = (s: string) => crypto.createHash("sha256").update(s).di
 export function hmac(secret: string, s: string) {
   return crypto.createHmac("sha256", secret).update(s).digest("hex");
 }
-export function otpCode(): string {
-  return crypto.randomInt(0, 1_000_000).toString().padStart(6, "0");
-}
 export function safeEqual(a: string, b: string) {
   const ab = Buffer.from(a), bb = Buffer.from(b);
   return ab.length === bb.length && crypto.timingSafeEqual(ab, bb);
