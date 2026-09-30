@@ -124,7 +124,7 @@ export function Gallery({ uploader, order, onCounts }: { uploader?: string | nul
       </div>
 
       {selecting && (
-        <SelectionBar ids={[...selected]} selectedItems={items.filter((i) => selected.has(i.id))} count={items.length}
+        <SelectionBar ids={[...selected]} count={items.length}
           rangeMode={rangeMode} onToggleRange={() => setRangeMode((r) => !r)}
           onClear={() => { setSelected(new Set()); setRangeMode(false); }}
           onDeleted={(ids) => { setItems((x) => x.filter((i) => !ids.includes(i.id))); setSelected(new Set()); setRangeMode(false); }} />
@@ -211,13 +211,12 @@ async function downloadEachDirect(ids: string[], onProgress: (done: number) => v
   }
 }
 
-function SelectionBar({ ids, selectedItems, count, rangeMode, onToggleRange, onClear, onDeleted }: {
-  ids: string[]; selectedItems: Item[]; count: number; rangeMode: boolean; onToggleRange: () => void; onClear: () => void; onDeleted: (ids: string[]) => void;
+function SelectionBar({ ids, count, rangeMode, onToggleRange, onClear, onDeleted }: {
+  ids: string[]; count: number; rangeMode: boolean; onToggleRange: () => void; onClear: () => void; onDeleted: (ids: string[]) => void;
 }) {
   const { me } = useMe();
-  // The trash can only ever show once EVERY selected item is something this person is allowed to
-  // delete (their own upload, or admin) — never for someone else's photo, not even mixed in.
-  const canDeleteAll = me.isAdmin || selectedItems.every((i) => i.uploader.id === me.id);
+  // Só o admin exclui; convidados apenas baixam (o servidor também recusa).
+  const canDeleteAll = me.isAdmin;
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -241,11 +240,6 @@ function SelectionBar({ ids, selectedItems, count, rangeMode, onToggleRange, onC
 
   return (
     <div className="fixed inset-x-0 bottom-20 z-40 flex flex-col items-center gap-2 px-4 md:bottom-8 fade-up">
-      {!canDeleteAll && (
-        <p className="max-w-[280px] rounded-2xl bg-amber-soft px-4 py-2 text-center text-xs leading-relaxed text-ink shadow-soft">
-          Tem foto de outra pessoa na seleção, por isso não dá pra excluir aqui — só baixar. Para excluir, selecione só as suas fotos.
-        </p>
-      )}
       {count > 1 && (
         <button type="button" onClick={onToggleRange} aria-pressed={rangeMode}
           className={`rounded-full px-4 py-1.5 text-xs font-medium shadow-soft transition md:hidden ${rangeMode ? "bg-terra text-white" : "bg-card text-muted"}`}>

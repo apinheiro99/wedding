@@ -4,7 +4,7 @@ import { requireUser } from "@/server/services/auth";
 import { bulkSoftDelete } from "@/server/services/media";
 const Body = z.object({ ids: z.array(z.string()).min(1).max(1000) });
 export const dynamic = "force-dynamic";
-/** Deletes several media at once (e.g. a shift-click range). Items the caller can't delete are skipped, not an error. */
+/** Exclusão em lote — somente admin (o serviço recusa qualquer outro). */
 export const POST = handle(async (req) => {
   const u = await requireUser();
   const b = await readJson(req, Body.parse);

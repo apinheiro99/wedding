@@ -10,6 +10,7 @@ import { finalizeUpload, softDelete, bulkSoftDelete } from "@/server/services/me
 let h: Harness;
 let userId: string;
 let folderName: string;
+let adminId: string;
 
 beforeAll(async () => {
   h = await setupHarness();
@@ -21,6 +22,12 @@ beforeAll(async () => {
     [folderName],
   );
   userId = r.rows[0].id;
+  adminId = (await db().query(
+    `WITH id AS (SELECT gen_random_uuid() AS id)
+     INSERT INTO users (id, email, display_name, role, folder_name, email_verified_at)
+     SELECT id, 'upl-admin@example.com', 'Admin', 'ADMIN', $1, now() FROM id RETURNING id`,
+    [userFolderName("Admin", "uploadadmin")],
+  )).rows[0].id;
 });
 afterAll(async () => { await h.teardown(); });
 
@@ -120,7 +127,7 @@ describe("upload lifecycle", () => {
       "SELECT id, relative_path FROM media WHERE uploader_user_id = $1 AND sha256 = $2", [userId, sha256(buf)],
     )).rows[0];
 
-    await softDelete(media.id, { id: userId, isAdmin: false });
+    await softDelete(media.id, { id: adminId, isAdmin: true });
     const afterDelete = await db().query("SELECT deleted_at FROM media WHERE id = $1", [media.id]);
     expect(afterDelete.rows[0].deleted_at).not.toBeNull();
     // file still on disk
@@ -134,53 +141,28 @@ describe("upload lifecycle", () => {
     expect(afterRestore.rows[0].deleted_at).toBeNull();
   });
 
-  it("bulk delete: removes the caller's own items, skips someone else's and an unknown id, is idempotent", async () => {
-    const other = await db().query(
-      `WITH id AS (SELECT gen_random_uuid() AS id)
-       INSERT INTO users (id, email, display_name, folder_name, email_verified_at)
-       SELECT id, 'bulk-other@example.com', 'Other User', $1, now() FROM id RETURNING id`,
-      [userFolderName("Other User", "other")],
-    );
-    const otherId = other.rows[0].id;
-
-    const mine: string[] = [];
-    for (let i = 0; i < 3; i++) {
-      const up = await uploadWholeFile(`bulk-${i}.jpg`, crypto.randomBytes(50));
+  it("ninguém além do admin exclui: usuário comum é recusado (individual e em lote), inclusive na própria foto", async () => {
+    const ids: string[] = [];
+    for (let i = 0; i < 2; i++) {
+      const up = await uploadWholeFile(`nodel-${i}.jpg`, crypto.randomBytes(50));
       await finalizeUpload(up.id);
-      mine.push((await db().query("SELECT id FROM media WHERE uploader_user_id = $1 AND original_filename = $2", [userId, `bulk-${i}.jpg`])).rows[0].id);
+      ids.push((await db().query("SELECT id FROM media WHERE uploader_user_id = $1 AND original_filename = $2", [userId, `nodel-${i}.jpg`])).rows[0].id);
     }
-    const upOther = await createUpload(otherId, { filename: "not-yours.jpg", size: 40 });
-    await appendChunk(otherId, upOther.id, 0, new Blob([new Uint8Array(crypto.randomBytes(40))]).stream() as any);
-    await finalizeUpload(upOther.id);
-    const foreignId = (await db().query("SELECT id FROM media WHERE uploader_user_id = $1", [otherId])).rows[0].id;
-    const unknownId = crypto.randomUUID();
-
-    const r = await bulkSoftDelete([...mine, foreignId, unknownId], { id: userId, isAdmin: false });
-    expect(r.deleted.sort()).toEqual([...mine].sort());
-    expect(r.skipped).toBe(2); // foreign (not owner) + unknown
-
-    const rows = (await db().query("SELECT id, deleted_at FROM media WHERE id = ANY($1::uuid[])", [[...mine, foreignId]])).rows;
-    expect(rows.filter((x) => mine.includes(x.id)).every((x) => x.deleted_at !== null)).toBe(true);
-    expect(rows.find((x) => x.id === foreignId)!.deleted_at).toBeNull();
-
-    // running again on the same (now already-deleted) ids deletes nothing new
-    const again = await bulkSoftDelete(mine, { id: userId, isAdmin: false });
-    expect(again.deleted).toEqual([]);
-    expect(again.skipped).toBe(mine.length);
+    const self = { id: userId, isAdmin: false };
+    await expect(softDelete(ids[0]!, self)).rejects.toMatchObject({ status: 403 });
+    await expect(bulkSoftDelete(ids, self)).rejects.toMatchObject({ status: 403 });
+    const rows = (await db().query("SELECT deleted_at FROM media WHERE id = ANY($1::uuid[])", [ids])).rows;
+    expect(rows.every((x) => x.deleted_at === null)).toBe(true);
   });
 
-  it("bulk delete: admin can delete anyone's media", async () => {
-    const admin = await db().query(
-      `WITH id AS (SELECT gen_random_uuid() AS id)
-       INSERT INTO users (id, email, display_name, role, folder_name, email_verified_at)
-       SELECT id, 'bulk-admin@example.com', 'Admin', 'ADMIN', $1, now() FROM id RETURNING id`,
-      [userFolderName("Admin", "bulkadmin")],
-    );
+  it("bulk delete: admin pode excluir mídia de qualquer um; repetir é idempotente", async () => {
     const up = await uploadWholeFile("admin-can-delete.jpg", crypto.randomBytes(30));
     await finalizeUpload(up.id);
     const mediaId = (await db().query("SELECT id FROM media WHERE uploader_user_id = $1 AND original_filename = 'admin-can-delete.jpg'", [userId])).rows[0].id;
-    const r = await bulkSoftDelete([mediaId], { id: admin.rows[0].id, isAdmin: true });
+    const admin = { id: adminId, isAdmin: true };
+    const r = await bulkSoftDelete([mediaId, crypto.randomUUID()], admin);
     expect(r.deleted).toEqual([mediaId]);
-    expect(r.skipped).toBe(0);
+    expect(r.skipped).toBe(1);
+    expect((await bulkSoftDelete([mediaId], admin)).deleted).toEqual([]);
   });
 });

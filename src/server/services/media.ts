@@ -122,14 +122,15 @@ export function restoreMedia(mediaId: string, byUserId: string, why: "REUPLOAD" 
   return tx((c) => restoreMediaTx(c, mediaId, byUserId, why));
 }
 
-/** §15 — owner (or admin) soft delete. The original stays on disk. */
+/** §15 — só o admin exclui (soft delete). Uma vez enviada, a foto só sai pelas mãos do admin. O original fica no disco. */
 export async function softDelete(mediaId: string, actor: { id: string; isAdmin: boolean }) {
+  if (!actor.isAdmin) throw forbidden("Só o administrador pode excluir fotos.");
   log.info("media.deleted", { mediaId, byAdmin: actor.isAdmin });
   return tx(async (c) => {
     const r = await c.query("SELECT uploader_user_id, package_id, deleted_at FROM media WHERE id = $1 FOR UPDATE", [mediaId]);
     const m = r.rows[0];
     if (!m) throw notFound();
-    if (m.uploader_user_id !== actor.id && !actor.isAdmin) throw forbidden("Só quem enviou pode excluir.");
+    if (!actor.isAdmin) throw forbidden("Só o administrador pode excluir fotos.");
     if (m.deleted_at) return;
     await c.query("UPDATE media SET deleted_at = now(), deleted_by = $2, updated_at = now() WHERE id = $1", [mediaId, actor.id]);
     await c.query("INSERT INTO audit_events (type, user_id, data) VALUES ('MEDIA_DELETED', $1, $2)", [actor.id, { mediaId }]);
@@ -141,6 +142,7 @@ export async function softDelete(mediaId: string, actor: { id: string; isAdmin: 
 /** Bulk soft delete (e.g. a shift-click range in the gallery). Same rules as softDelete, per item:
  * items the actor cannot delete are skipped rather than failing the whole batch. */
 export async function bulkSoftDelete(mediaIds: string[], actor: { id: string; isAdmin: boolean }) {
+  if (!actor.isAdmin) throw forbidden("Só o administrador pode excluir fotos.");
   const ids = [...new Set(mediaIds)].filter((id) => /^[0-9a-f-]{36}$/.test(id)).slice(0, 1000);
   if (!ids.length) return { deleted: [] as string[], skipped: 0 };
   const result = await tx(async (c) => {
@@ -151,7 +153,6 @@ export async function bulkSoftDelete(mediaIds: string[], actor: { id: string; is
     const deleted: { id: string; userId: string; packageId: string | null }[] = [];
     for (const m of r.rows) {
       if (m.deleted_at) continue;
-      if (m.uploader_user_id !== actor.id && !actor.isAdmin) continue;
       await c.query("UPDATE media SET deleted_at = now(), deleted_by = $2, updated_at = now() WHERE id = $1", [m.id, actor.id]);
       deleted.push({ id: m.id, userId: m.uploader_user_id, packageId: m.package_id });
     }
@@ -228,7 +229,7 @@ export async function mediaDetail(id: string, viewer: { id: string; isAdmin: boo
     camera: [meta.make, meta.model].filter(Boolean).join(" ") || null,
     hasGps: meta.latitude != null,
     deleted: !!m.deleted_at,
-    canDelete: m.uploader_user_id === viewer.id || viewer.isAdmin,
+    canDelete: viewer.isAdmin,
     uploadedAt: m.created_at,
   };
 }
